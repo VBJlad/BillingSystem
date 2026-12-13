@@ -9,6 +9,7 @@ import {
   INITIAL_PAYMENT_LOGS,
   INITIAL_ISSUES,
   INITIAL_ISSUE_AFFECTED,
+  INITIAL_EXPENSES,
 } from '../data/mockData';
 import { createLocationRecord, updateLocationRecord } from '../services/locationService';
 import { createCustomerRecord, updateCustomerRecord } from '../services/customerService';
@@ -16,6 +17,7 @@ import {
   createMonthlyBillRecord,
   previewMonthlyBillGeneration,
   createPaymentLogRecord,
+  getBillPaidAmount,
 } from '../services/billingService';
 import { createIssueRecord, buildAffectedCustomerRecords } from '../services/issueService';
 import { createPlanRecord, updatePlanRecord } from '../services/planService';
@@ -29,7 +31,39 @@ function getInitialState() {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed && parsed.locations && parsed.customers && parsed.bills) {
-        return parsed;
+        const seedLocMap = new Map(INITIAL_LOCATIONS.map((l) => [l.location_id, l.sub_locations]));
+        const seedCustMap = new Map(INITIAL_CUSTOMERS.map((c) => [c.customer_id, c.sub_location]));
+        return {
+          ...parsed,
+          locations: parsed.locations.map((l) => ({
+            ...l,
+            sub_locations: Array.isArray(l.sub_locations)
+              ? l.sub_locations
+              : seedLocMap.get(l.location_id) || [],
+          })),
+          customers: parsed.customers.map((c) => ({
+            ...c,
+            sub_location:
+              c.sub_location !== undefined ? c.sub_location : seedCustMap.get(c.customer_id) || '',
+          })),
+          bills: parsed.bills.map((b) => ({
+            ...b,
+            amount_paid:
+              b.amount_paid !== undefined
+                ? Number(b.amount_paid)
+                : b.payment_status === 'Paid'
+                ? Number(b.amount_due)
+                : 0,
+            payment_method:
+              b.payment_method !== undefined
+                ? b.payment_method
+                : b.payment_status === 'Paid'
+                ? 'Cash'
+                : null,
+            remarks: b.remarks || '',
+          })),
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : INITIAL_EXPENSES,
+        };
       }
     }
   } catch {
@@ -45,6 +79,7 @@ function getInitialState() {
     paymentLogs: INITIAL_PAYMENT_LOGS,
     issues: INITIAL_ISSUES,
     issueAffected: INITIAL_ISSUE_AFFECTED,
+    expenses: INITIAL_EXPENSES,
   };
 }
 
@@ -226,16 +261,19 @@ export function AppProvider({ children }) {
   );
 
   const transferCustomerLocation = useCallback(
-    (customerId, newLocationId) => {
+    (customerId, newLocationId, newSubLocation = '') => {
       const loc = state.locations.find((l) => l.location_id === newLocationId);
       setState((prev) => ({
         ...prev,
         customers: updateCustomerRecord(prev.customers, customerId, {
           location_id: newLocationId,
+          sub_location: newSubLocation,
         }),
       }));
       addToast(
-        `Customer transferred to ${loc ? loc.location_name : 'new location'}. Billing history preserved.`,
+        `Customer transferred to ${loc ? loc.location_name : 'new location'}${
+          newSubLocation ? ` (${newSubLocation})` : ''
+        }. Billing history preserved.`,
         'success'
       );
     },
@@ -323,18 +361,47 @@ export function AppProvider({ children }) {
   );
 
   const updateBillPaymentStatus = useCallback(
-    (billId, { newStatus, datePaid = null, remarks = '' }) => {
+    (billId, { newStatus, paymentAmount, paymentMethod = 'Cash', datePaid = null, remarks }) => {
       const targetBill = state.bills.find((b) => b.bill_id === billId);
       if (!targetBill) return;
       const now = new Date().toISOString();
+      const amountDue = Number(targetBill.amount_due || 0);
+      const currentPaid = getBillPaidAmount(targetBill);
+
+      let nextPaid = 0;
+      let derivedStatus = 'Unpaid';
+      let nextMethod = null;
+      let nextDatePaid = null;
+      let loggedAmount = 0;
+
+      if (newStatus === 'Unpaid') {
+        nextPaid = 0;
+        derivedStatus = 'Unpaid';
+        nextMethod = null;
+        nextDatePaid = null;
+        loggedAmount = -currentPaid;
+      } else {
+        const added =
+          paymentAmount !== undefined && paymentAmount !== null
+            ? Math.max(0, Number(paymentAmount))
+            : Math.max(0, amountDue - currentPaid);
+        nextPaid = Math.min(amountDue, currentPaid + added);
+        derivedStatus = nextPaid >= amountDue - 0.001 ? 'Paid' : nextPaid > 0 ? 'Partial' : 'Unpaid';
+        nextMethod = paymentMethod || targetBill.payment_method || 'Cash';
+        nextDatePaid = datePaid;
+        loggedAmount = added;
+      }
 
       setState((prev) => {
         const updatedBills = prev.bills.map((b) =>
           b.bill_id === billId
             ? {
                 ...b,
-                payment_status: newStatus,
-                date_paid: newStatus === 'Paid' ? datePaid : null,
+                amount_paid: nextPaid,
+                payment_status: derivedStatus,
+                payment_method: nextMethod,
+                date_paid: nextDatePaid,
+                remarks: remarks !== undefined ? remarks.trim() : b.remarks || '',
                 updated_at: now,
               }
             : b
@@ -343,7 +410,9 @@ export function AppProvider({ children }) {
           bill_id: billId,
           admin_id: prev.admin.admin_id,
           previous_status: targetBill.payment_status,
-          new_status: newStatus,
+          new_status: derivedStatus,
+          amount_paid: loggedAmount,
+          payment_method: nextMethod,
           remarks,
         });
         return {
@@ -352,14 +421,34 @@ export function AppProvider({ children }) {
           paymentLogs: [logEntry, ...prev.paymentLogs],
         };
       });
-      addToast(
-        newStatus === 'Paid'
-          ? `Bill marked as Paid (${datePaid}). Audit log saved.`
-          : 'Bill reverted to Unpaid. Payment history preserved.',
-        newStatus === 'Paid' ? 'success' : 'info'
-      );
+
+      if (derivedStatus === 'Paid') {
+        addToast(`Bill marked as Paid (${nextMethod} · ${datePaid}). Audit log saved.`, 'success');
+      } else if (derivedStatus === 'Partial') {
+        const rem = Math.max(0, amountDue - nextPaid);
+        addToast(
+          `Partial payment recorded (${nextMethod}). Remaining balance: ₱${rem.toLocaleString()}.`,
+          'info'
+        );
+      } else {
+        addToast('Bill reverted to Unpaid. Payment history preserved.', 'info');
+      }
     },
     [state.bills, addToast]
+  );
+
+  const updateBillRemarks = useCallback(
+    (billId, remarks) => {
+      const now = new Date().toISOString();
+      setState((prev) => ({
+        ...prev,
+        bills: prev.bills.map((b) =>
+          b.bill_id === billId ? { ...b, remarks: (remarks || '').trim(), updated_at: now } : b
+        ),
+      }));
+      addToast('Bill remarks updated.', 'success');
+    },
+    [addToast]
   );
 
   // Connection Issues
@@ -525,6 +614,66 @@ export function AppProvider({ children }) {
     [addToast]
   );
 
+  // Expenses
+  const addExpense = useCallback(
+    (payload) => {
+      const maxNum = state.expenses.reduce((acc, e) => {
+        const match = e.expense_id.match(/EXP-\d+-(\d+)/);
+        return match ? Math.max(acc, Number(match[1])) : acc;
+      }, 0);
+      const year = (payload.expense_date || new Date().toISOString()).slice(0, 4);
+      const newExpense = {
+        expense_id: `EXP-${year}-${String(maxNum + 1).padStart(3, '0')}`,
+        title: payload.title.trim(),
+        category: payload.category,
+        amount: Number(payload.amount),
+        expense_date: payload.expense_date,
+        location_id: payload.location_id || '',
+        remarks: (payload.remarks || '').trim(),
+        created_at: new Date().toISOString(),
+      };
+      setState((prev) => ({
+        ...prev,
+        expenses: [newExpense, ...(prev.expenses || [])],
+      }));
+      addToast(`Expense "${newExpense.title}" recorded.`, 'success');
+      return newExpense;
+    },
+    [state.expenses, addToast]
+  );
+
+  const editExpense = useCallback(
+    (expenseId, updates) => {
+      setState((prev) => ({
+        ...prev,
+        expenses: (prev.expenses || []).map((e) =>
+          e.expense_id === expenseId
+            ? {
+                ...e,
+                ...updates,
+                title: (updates.title ?? e.title).trim(),
+                amount: updates.amount !== undefined ? Number(updates.amount) : e.amount,
+                remarks: (updates.remarks ?? e.remarks ?? '').trim(),
+              }
+            : e
+        ),
+      }));
+      addToast('Expense updated.', 'success');
+    },
+    [addToast]
+  );
+
+  const deleteExpense = useCallback(
+    (expenseId) => {
+      setState((prev) => ({
+        ...prev,
+        expenses: (prev.expenses || []).filter((e) => e.expense_id !== expenseId),
+      }));
+      addToast('Expense deleted.', 'info');
+    },
+    [addToast]
+  );
+
   // Settings & Admin
   const updateAdminAccount = useCallback(
     (updates) => {
@@ -565,6 +714,7 @@ export function AppProvider({ children }) {
       paymentLogs: INITIAL_PAYMENT_LOGS,
       issues: INITIAL_ISSUES,
       issueAffected: INITIAL_ISSUE_AFFECTED,
+      expenses: INITIAL_EXPENSES,
     };
     setState(fresh);
     addToast('Demo dataset has been restored to defaults.', 'info');
@@ -592,11 +742,15 @@ export function AppProvider({ children }) {
     toggleCustomerAccountStatus,
     generateMonthlyBills,
     updateBillPaymentStatus,
+    updateBillRemarks,
     addConnectionIssue,
     editConnectionIssue,
     setIssueAffectedCustomers,
     resolveConnectionIssue,
     reopenConnectionIssue,
+    addExpense,
+    editExpense,
+    deleteExpense,
     updateAdminAccount,
     updateSystemSettings,
     resetDemoData,

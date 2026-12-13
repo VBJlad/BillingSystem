@@ -23,6 +23,11 @@ import CustomerForm from '../components/customers/CustomerForm';
 import BillingCard from '../components/billing/BillingCard';
 import PaymentDialog from '../components/billing/PaymentDialog';
 import {
+  getBillPaidAmount,
+  getBillRemainingBalance,
+  getPriorOutstandingForBill,
+} from '../services/billingService';
+import {
   MONTH_NAMES,
   formatBillingMonth,
   formatCurrencyShort,
@@ -48,6 +53,7 @@ export default function CustomerDetails() {
     updateCustomerConnectionStatus,
     toggleCustomerAccountStatus,
     updateBillPaymentStatus,
+    updateBillRemarks,
   } = useApp();
 
   const customer = customers.find((c) => c.customer_id === customerId);
@@ -58,11 +64,18 @@ export default function CustomerDetails() {
   const [editOpen, setEditOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferLocId, setTransferLocId] = useState('');
+  const [transferSubLoc, setTransferSubLoc] = useState('');
   const [planOpen, setPlanOpen] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState('');
   const [customRate, setCustomRate] = useState('');
   const [archiveConfirm, setArchiveConfirm] = useState(false);
-  const [paymentModal, setPaymentModal] = useState({ open: false, bill: null, targetStatus: 'Paid' });
+  const [paymentModal, setPaymentModal] = useState({
+    open: false,
+    bill: null,
+    priorOutstanding: { total: 0, breakdown: [] },
+    targetStatus: 'Paid',
+  });
+  const [remarksModal, setRemarksModal] = useState({ open: false, bill: null, value: '' });
 
   const [billView, setBillView] = useState('cards'); // cards | table
   const [historyYearFilter, setHistoryYearFilter] = useState('All');
@@ -138,15 +151,12 @@ export default function CustomerDetails() {
   const location = locations.find((l) => l.location_id === customer.location_id);
   const plan = plans.find((p) => p.plan_id === customer.plan_id);
 
-  const totalPaid = customerBills
-    .filter((b) => b.payment_status === 'Paid')
-    .reduce((s, b) => s + Number(b.amount_due), 0);
-  const totalUnpaid = customerBills
-    .filter((b) => b.payment_status === 'Unpaid')
-    .reduce((s, b) => s + Number(b.amount_due), 0);
+  const totalPaid = customerBills.reduce((s, b) => s + getBillPaidAmount(b), 0);
+  const totalUnpaid = customerBills.reduce((s, b) => s + getBillRemainingBalance(b), 0);
 
   const openTransfer = () => {
     setTransferLocId(customer.location_id);
+    setTransferSubLoc(customer.sub_location || '');
     setTransferOpen(true);
   };
 
@@ -350,16 +360,32 @@ export default function CustomerDetails() {
           </div>
         ) : billView === 'cards' ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredBills.map((bill) => (
-              <BillingCard
-                key={bill.bill_id}
-                bill={bill}
-                currencySymbol={sym}
-                onAction={(targetBill, targetStatus) =>
-                  setPaymentModal({ open: true, bill: targetBill, targetStatus })
-                }
-              />
-            ))}
+            {filteredBills.map((bill) => {
+              const prior = getPriorOutstandingForBill(bill, bills);
+              return (
+                <BillingCard
+                  key={bill.bill_id}
+                  bill={bill}
+                  priorOutstanding={prior}
+                  currencySymbol={sym}
+                  onAction={(targetBill, targetStatus) =>
+                    setPaymentModal({
+                      open: true,
+                      bill: targetBill,
+                      priorOutstanding: prior,
+                      targetStatus,
+                    })
+                  }
+                  onEditRemarks={(targetBill) =>
+                    setRemarksModal({
+                      open: true,
+                      bill: targetBill,
+                      value: targetBill.remarks || '',
+                    })
+                  }
+                />
+              );
+            })}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -368,23 +394,57 @@ export default function CustomerDetails() {
                 <tr>
                   <th className="px-3 py-2.5">Billing Month</th>
                   <th className="px-3 py-2.5">Amount Due</th>
+                  <th className="px-3 py-2.5">Paid / Balance</th>
+                  <th className="px-3 py-2.5">Method</th>
                   <th className="px-3 py-2.5">Due Date</th>
-                  <th className="px-3 py-2.5">Payment Status</th>
-                  <th className="px-3 py-2.5">Date Paid</th>
+                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-3 py-2.5">Remarks</th>
                   <th className="px-3 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredBills.map((bill) => {
-                  const overdue = isBillOverdue(bill);
+                  const overdue = bill.payment_status !== 'Paid' && isBillOverdue(bill);
                   const isPaid = bill.payment_status === 'Paid';
+                  const isPartial = bill.payment_status === 'Partial';
+                  const paidAmt = getBillPaidAmount(bill);
+                  const remAmt = getBillRemainingBalance(bill);
+                  const prior = getPriorOutstandingForBill(bill, bills);
                   return (
-                    <tr key={bill.bill_id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={bill.bill_id}
+                      className={
+                        prior.total > 0 || isPartial
+                          ? 'bg-amber-50/40 hover:bg-amber-50/70'
+                          : 'hover:bg-slate-50/70'
+                      }
+                    >
                       <td className="px-3 py-3 font-semibold text-slate-900">
-                        {formatBillingMonth(bill.billing_month)}
+                        <div>{formatBillingMonth(bill.billing_month)}</div>
+                        {prior.total > 0 && (
+                          <span className="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                            + {formatCurrencyShort(prior.total, sym)} prev. bal
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-3 tabular-nums font-bold text-slate-900">
                         {formatCurrencyShort(bill.amount_due, sym)}
+                      </td>
+                      <td className="px-3 py-3 tabular-nums text-xs">
+                        <span className="font-semibold text-emerald-700">
+                          {formatCurrencyShort(paidAmt, sym)}
+                        </span>
+                        <span className="mx-1 text-slate-300">/</span>
+                        <span className={remAmt > 0 ? 'font-semibold text-orange-700' : 'text-slate-400'}>
+                          {formatCurrencyShort(remAmt, sym)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        {bill.payment_method ? (
+                          <StatusBadge status={bill.payment_method} size="xs" />
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
                       </td>
                       <td className={`px-3 py-3 ${overdue ? 'font-medium text-rose-600' : 'text-slate-600'}`}>
                         {formatDate(bill.due_date)}
@@ -395,33 +455,50 @@ export default function CustomerDetails() {
                           <StatusBadge status={bill.payment_status} size="xs" />
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-slate-500">
-                        {bill.date_paid ? formatDate(bill.date_paid) : 'Not yet paid'}
+                      <td className="max-w-[180px] px-3 py-3 text-slate-600">
+                        {bill.remarks || '—'}
                       </td>
                       <td className="px-3 py-3 text-right">
-                        {isPaid ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPaymentModal({ open: true, bill, targetStatus: 'Unpaid' })
-                            }
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-amber-300 hover:bg-amber-50"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            Mark as Unpaid
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPaymentModal({ open: true, bill, targetStatus: 'Paid' })
-                            }
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
-                          >
-                            <CheckCircle2 className="h-3 w-3" />
-                            Mark as Paid
-                          </button>
-                        )}
+                        <div className="flex items-center justify-end gap-1.5">
+                          {!isPaid && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPaymentModal({
+                                  open: true,
+                                  bill,
+                                  priorOutstanding: prior,
+                                  targetStatus: 'Paid',
+                                })
+                              }
+                              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-white ${
+                                isPartial
+                                  ? 'bg-orange-600 hover:bg-orange-700'
+                                  : 'bg-emerald-600 hover:bg-emerald-700'
+                              }`}
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                              {isPartial ? 'Pay Balance' : 'Record'}
+                            </button>
+                          )}
+                          {(isPaid || isPartial) && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPaymentModal({
+                                  open: true,
+                                  bill,
+                                  priorOutstanding: prior,
+                                  targetStatus: 'Unpaid',
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-amber-300 hover:bg-amber-50"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              Revert
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -455,6 +532,8 @@ export default function CustomerDetails() {
                 <tr>
                   <th className="px-3 py-2.5">Log ID</th>
                   <th className="px-3 py-2.5">Billing Month</th>
+                  <th className="px-3 py-2.5">Amount</th>
+                  <th className="px-3 py-2.5">Method</th>
                   <th className="px-3 py-2.5">Status Change</th>
                   <th className="px-3 py-2.5">Timestamp</th>
                   <th className="px-3 py-2.5">Remarks</th>
@@ -466,6 +545,18 @@ export default function CustomerDetails() {
                     <td className="px-3 py-3 font-mono text-slate-500">{log.log_id}</td>
                     <td className="px-3 py-3 font-semibold text-slate-800">
                       {log.bill ? formatBillingMonth(log.bill.billing_month) : log.bill_id}
+                    </td>
+                    <td className="px-3 py-3 tabular-nums font-semibold text-slate-900">
+                      {log.amount_paid < 0
+                        ? `− ${formatCurrencyShort(Math.abs(log.amount_paid), sym)}`
+                        : formatCurrencyShort(log.amount_paid || log.bill?.amount_due || 0, sym)}
+                    </td>
+                    <td className="px-3 py-3">
+                      {log.payment_method ? (
+                        <StatusBadge status={log.payment_method} size="xs" />
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1.5">
@@ -507,7 +598,10 @@ export default function CustomerDetails() {
             </label>
             <select
               value={transferLocId}
-              onChange={(e) => setTransferLocId(e.target.value)}
+              onChange={(e) => {
+                setTransferLocId(e.target.value);
+                setTransferSubLoc('');
+              }}
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
             >
               {locations
@@ -519,6 +613,30 @@ export default function CustomerDetails() {
                 ))}
             </select>
           </div>
+
+          {(locations.find((l) => l.location_id === transferLocId)?.sub_locations || []).length >
+            0 && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Sub-Location (Optional)
+              </label>
+              <select
+                value={transferSubLoc}
+                onChange={(e) => setTransferSubLoc(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
+              >
+                <option value="">Unspecified</option>
+                {(locations.find((l) => l.location_id === transferLocId)?.sub_locations || []).map(
+                  (sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+          )}
+
           <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
             <button
               type="button"
@@ -530,7 +648,7 @@ export default function CustomerDetails() {
             <button
               type="button"
               onClick={() => {
-                transferCustomerLocation(customer.customer_id, transferLocId);
+                transferCustomerLocation(customer.customer_id, transferLocId, transferSubLoc);
                 setTransferOpen(false);
               }}
               className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
@@ -607,12 +725,69 @@ export default function CustomerDetails() {
         onClose={() => setPaymentModal((prev) => ({ ...prev, open: false }))}
         bill={paymentModal.bill}
         customerName={customer.full_name}
+        priorOutstanding={paymentModal.priorOutstanding}
         targetStatus={paymentModal.targetStatus}
         currencySymbol={sym}
-        onConfirm={({ billId, newStatus, datePaid, remarks }) =>
-          updateBillPaymentStatus(billId, { newStatus, datePaid, remarks })
+        onConfirm={({ billId, newStatus, paymentAmount, paymentMethod, datePaid, remarks }) =>
+          updateBillPaymentStatus(billId, {
+            newStatus,
+            paymentAmount,
+            paymentMethod,
+            datePaid,
+            remarks,
+          })
         }
       />
+
+      {/* Edit Bill Remarks Modal */}
+      <Modal
+        open={remarksModal.open}
+        onClose={() => setRemarksModal((prev) => ({ ...prev, open: false }))}
+        title="Edit Monthly Bill Remarks"
+        subtitle={
+          remarksModal.bill
+            ? `${customer.full_name} · ${formatBillingMonth(remarksModal.bill.billing_month)}`
+            : ''
+        }
+        maxWidth="max-w-md"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (remarksModal.bill) {
+              updateBillRemarks(remarksModal.bill.bill_id, remarksModal.value);
+            }
+            setRemarksModal((prev) => ({ ...prev, open: false }));
+          }}
+          className="space-y-4"
+        >
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">Remarks</label>
+            <textarea
+              rows={3}
+              value={remarksModal.value}
+              onChange={(e) => setRemarksModal((prev) => ({ ...prev, value: e.target.value }))}
+              placeholder="Add payment note, GCash reference, or balance agreement..."
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
+            />
+          </div>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={() => setRemarksModal((prev) => ({ ...prev, open: false }))}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+            >
+              Save Remarks
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Archive / Reactivate Confirm */}
       <ConfirmDialog

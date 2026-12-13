@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, User, Wifi, ShieldCheck, Save } from 'lucide-react';
+import { ArrowLeft, User, Wifi, ShieldCheck, Image as ImageIcon, Save } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import ImageAttachmentField from '../components/customers/ImageAttachmentField';
 import { generateNextCustomerId } from '../services/customerService';
 import { getTodayISO, formatCurrencyShort, formatBillingMonth } from '../utils/formatters';
 
@@ -9,6 +10,7 @@ export default function AddCustomer() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedLocationId = searchParams.get('locationId') || '';
+  const preselectedSubLocation = searchParams.get('subLocation') || '';
 
   const { customers, locations, plans, settings, addCustomer } = useApp();
 
@@ -34,6 +36,7 @@ export default function AddCustomer() {
     contact_number: '',
     address: '',
     location_id: initialLocId,
+    sub_location: preselectedSubLocation,
     plan_id: initialPlan?.plan_id || '',
     monthly_rate: initialPlan ? String(initialPlan.monthly_price) : '',
     installation_date: today,
@@ -41,6 +44,8 @@ export default function AddCustomer() {
     account_status: 'Active',
     connection_status: 'Connected',
     remarks: '',
+    photo_1v1: null,
+    photo_landmark: null,
   });
   const [generateFirstBill, setGenerateFirstBill] = useState(true);
   const [error, setError] = useState('');
@@ -182,13 +187,44 @@ export default function AddCustomer() {
               </label>
               <select
                 value={form.location_id}
-                onChange={(e) => setForm({ ...form, location_id: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, location_id: e.target.value, sub_location: '' })
+                }
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15"
               >
                 <option value="">Select service location...</option>
                 {activeLocations.map((loc) => (
                   <option key={loc.location_id} value={loc.location_id}>
                     {loc.location_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                Sub-Location <span className="text-slate-400">(Purok / Zone)</span>
+              </label>
+              <select
+                value={form.sub_location}
+                onChange={(e) => setForm({ ...form, sub_location: e.target.value })}
+                disabled={
+                  !(locations.find((l) => l.location_id === form.location_id)?.sub_locations
+                    ?.length > 0)
+                }
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/15 disabled:bg-slate-50 disabled:text-slate-400"
+              >
+                <option value="">
+                  {locations.find((l) => l.location_id === form.location_id)?.sub_locations
+                    ?.length > 0
+                    ? 'Select sub-location (optional)...'
+                    : 'No sub-locations in this area'}
+                </option>
+                {(
+                  locations.find((l) => l.location_id === form.location_id)?.sub_locations || []
+                ).map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
                   </option>
                 ))}
               </select>
@@ -326,6 +362,33 @@ export default function AddCustomer() {
               </span>
             </label>
           )}
+        </section>
+
+        {/* SECTION 4: IMAGE ATTACHMENTS (1v1 & LANDMARK) */}
+        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+          <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+            <ImageIcon className="h-4 w-4 text-blue-700" />
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                Image Attachments
+              </h3>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ImageAttachmentField
+              label="1v1 Photo"
+              helperText="Attach customer 1v1 / ID photo (PNG, JPG, WEBP)"
+              value={form.photo_1v1}
+              onChange={(img) => setForm({ ...form, photo_1v1: img })}
+            />
+            <ImageAttachmentField
+              label="Landmark Photo"
+              helperText="Attach house or nearby landmark photo for field reference"
+              value={form.photo_landmark}
+              onChange={(img) => setForm({ ...form, photo_landmark: img })}
+            />
+          </div>
         </section>
 
         {/* Form Actions */}

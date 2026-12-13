@@ -13,9 +13,21 @@ const STATUS_STYLES = {
     bg: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
     dot: 'bg-emerald-500',
   },
+  Partial: {
+    bg: 'bg-orange-50 text-orange-700 ring-orange-600/25',
+    dot: 'bg-orange-500',
+  },
   Unpaid: {
     bg: 'bg-amber-50 text-amber-700 ring-amber-600/20',
     dot: 'bg-amber-500',
+  },
+  Cash: {
+    bg: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+    dot: 'bg-emerald-500',
+  },
+  'Online Payment': {
+    bg: 'bg-blue-50 text-blue-700 ring-blue-600/20',
+    dot: 'bg-blue-500',
   },
   Overdue: {
     bg: 'bg-rose-50 text-rose-700 ring-rose-600/20',

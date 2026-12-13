@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../common/Modal';
+import ImageAttachmentField from './ImageAttachmentField';
 import { useApp } from '../../context/AppContext';
 import { getTodayISO, formatCurrencyShort, formatBillingMonth } from '../../utils/formatters';
 
@@ -26,6 +27,7 @@ export default function CustomerForm({
     contact_number: '',
     address: '',
     location_id: '',
+    sub_location: '',
     plan_id: '',
     monthly_rate: '',
     installation_date: today,
@@ -33,6 +35,8 @@ export default function CustomerForm({
     connection_status: 'Connected',
     account_status: 'Active',
     remarks: '',
+    photo_1v1: null,
+    photo_landmark: null,
   });
   const [generateFirstBill, setGenerateFirstBill] = useState(true);
   const [error, setError] = useState('');
@@ -46,6 +50,7 @@ export default function CustomerForm({
         contact_number: initialData.contact_number || '',
         address: initialData.address || '',
         location_id: initialData.location_id || '',
+        sub_location: initialData.sub_location || '',
         plan_id: initialData.plan_id || '',
         monthly_rate: String(initialData.monthly_rate ?? ''),
         installation_date: initialData.installation_date || today,
@@ -53,6 +58,8 @@ export default function CustomerForm({
         connection_status: initialData.connection_status || 'Connected',
         account_status: initialData.account_status || 'Active',
         remarks: initialData.remarks || '',
+        photo_1v1: initialData.photo_1v1 || null,
+        photo_landmark: initialData.photo_landmark || null,
       });
       setGenerateFirstBill(false);
     } else {
@@ -63,6 +70,7 @@ export default function CustomerForm({
         contact_number: '',
         address: '',
         location_id: firstLoc,
+        sub_location: '',
         plan_id: firstPlan?.plan_id || '',
         monthly_rate: firstPlan ? String(firstPlan.monthly_price) : '',
         installation_date: today,
@@ -70,6 +78,8 @@ export default function CustomerForm({
         connection_status: 'Connected',
         account_status: 'Active',
         remarks: '',
+        photo_1v1: null,
+        photo_landmark: null,
       });
       setGenerateFirstBill(true);
     }
@@ -184,13 +194,44 @@ export default function CustomerForm({
               </label>
               <select
                 value={form.location_id}
-                onChange={(e) => setForm({ ...form, location_id: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, location_id: e.target.value, sub_location: '' })
+                }
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               >
                 <option value="">Select location...</option>
                 {activeLocations.map((loc) => (
                   <option key={loc.location_id} value={loc.location_id}>
                     {loc.location_name} {loc.status === 'Inactive' ? '(Inactive)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Sub-Location <span className="text-slate-400">(Purok / Zone)</span>
+              </label>
+              <select
+                value={form.sub_location}
+                onChange={(e) => setForm({ ...form, sub_location: e.target.value })}
+                disabled={
+                  !(locations.find((l) => l.location_id === form.location_id)?.sub_locations
+                    ?.length > 0)
+                }
+                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50 disabled:text-slate-400"
+              >
+                <option value="">
+                  {locations.find((l) => l.location_id === form.location_id)?.sub_locations
+                    ?.length > 0
+                    ? 'Select sub-location (optional)...'
+                    : 'No sub-locations in this area'}
+                </option>
+                {(
+                  locations.find((l) => l.location_id === form.location_id)?.sub_locations || []
+                ).map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
                   </option>
                 ))}
               </select>
@@ -295,6 +336,27 @@ export default function CustomerForm({
                 onChange={(e) => setForm({ ...form, remarks: e.target.value })}
                 placeholder="Optional customer notes, NAP box port, or payment preference..."
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
+          </div>
+
+          {/* Image Attachments */}
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Image Attachments
+            </h4>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <ImageAttachmentField
+                label="1v1 Photo"
+                helperText="Customer 1v1 / ID photo"
+                value={form.photo_1v1}
+                onChange={(img) => setForm({ ...form, photo_1v1: img })}
+              />
+              <ImageAttachmentField
+                label="Landmark Photo"
+                helperText="House or nearby landmark photo"
+                value={form.photo_landmark}
+                onChange={(img) => setForm({ ...form, photo_landmark: img })}
               />
             </div>
           </div>

@@ -117,6 +117,24 @@ export default function LocationCard({ location, stats, onEdit, onToggleArchive 
           {location.description || 'No description provided.'}
         </p>
 
+        {Array.isArray(location.sub_locations) && location.sub_locations.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {location.sub_locations.slice(0, 4).map((sub) => (
+              <span
+                key={sub}
+                className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+              >
+                {sub}
+              </span>
+            ))}
+            {location.sub_locations.length > 4 && (
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                +{location.sub_locations.length - 4} more
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Clean 4-metric strip */}
         <div className="mt-4 grid grid-cols-4 divide-x divide-slate-200/80 rounded-lg border border-slate-200/80 bg-slate-50/70 py-2.5 text-center">
           <div>

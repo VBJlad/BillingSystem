@@ -7,6 +7,7 @@ export default function DataTable({
   emptyTitle = 'No records found',
   emptyDescription = 'Try adjusting your filters or adding a new record.',
   onRowClick,
+  rowClassName,
 }) {
   if (!data || data.length === 0) {
     return (
@@ -43,7 +44,7 @@ export default function DataTable({
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={`transition ${
                   onRowClick ? 'cursor-pointer hover:bg-blue-50/40' : 'hover:bg-slate-50/60'
-                }`}
+                } ${rowClassName ? rowClassName(row) : ''}`}
               >
                 {columns.map((col) => (
                   <td

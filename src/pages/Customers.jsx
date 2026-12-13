@@ -29,6 +29,7 @@ export default function Customers() {
 
   const [search, setSearch] = useState('');
   const [locationFilter, setLocationFilter] = useState('All');
+  const [subLocationFilter, setSubLocationFilter] = useState('All');
   const [planFilter, setPlanFilter] = useState('All');
   const [paymentFilter, setPaymentFilter] = useState('All');
   const [connectionFilter, setConnectionFilter] = useState('All');
@@ -69,6 +70,9 @@ export default function Customers() {
     const q = search.trim().toLowerCase();
     const list = enrichedCustomers.filter((c) => {
       if (locationFilter !== 'All' && c.location_id !== locationFilter) return false;
+      if (subLocationFilter !== 'All' && (c.sub_location || '') !== subLocationFilter) {
+        return false;
+      }
       if (planFilter !== 'All' && c.plan_id !== planFilter) return false;
       if (connectionFilter !== 'All' && c.connection_status !== connectionFilter) return false;
       if (accountFilter !== 'All' && c.account_status !== accountFilter) return false;
@@ -102,6 +106,7 @@ export default function Customers() {
     enrichedCustomers,
     search,
     locationFilter,
+    subLocationFilter,
     planFilter,
     connectionFilter,
     accountFilter,
@@ -114,6 +119,7 @@ export default function Customers() {
   }, [
     search,
     locationFilter,
+    subLocationFilter,
     planFilter,
     paymentFilter,
     connectionFilter,
@@ -132,6 +138,7 @@ export default function Customers() {
   const hasActiveFilters =
     search ||
     locationFilter !== 'All' ||
+    subLocationFilter !== 'All' ||
     planFilter !== 'All' ||
     paymentFilter !== 'All' ||
     connectionFilter !== 'All' ||
@@ -140,6 +147,7 @@ export default function Customers() {
   const resetFilters = () => {
     setSearch('');
     setLocationFilter('All');
+    setSubLocationFilter('All');
     setPlanFilter('All');
     setPaymentFilter('All');
     setConnectionFilter('All');
@@ -160,7 +168,14 @@ export default function Customers() {
     {
       key: 'locationName',
       label: 'Location',
-      render: (c) => <span className="text-xs font-medium text-slate-700">{c.locationName}</span>,
+      render: (c) => (
+        <div>
+          <span className="text-xs font-medium text-slate-700">{c.locationName}</span>
+          {c.sub_location && (
+            <p className="text-[11px] font-medium text-blue-700">{c.sub_location}</p>
+          )}
+        </div>
+      ),
     },
     {
       key: 'contact_number',
@@ -322,7 +337,10 @@ export default function Customers() {
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <select
             value={locationFilter}
-            onChange={(e) => setLocationFilter(e.target.value)}
+            onChange={(e) => {
+              setLocationFilter(e.target.value);
+              setSubLocationFilter('All');
+            }}
             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
           >
             <option value="All">All Locations</option>
@@ -332,6 +350,25 @@ export default function Customers() {
               </option>
             ))}
           </select>
+
+          {locationFilter !== 'All' &&
+            (locations.find((l) => l.location_id === locationFilter)?.sub_locations || []).length >
+              0 && (
+              <select
+                value={subLocationFilter}
+                onChange={(e) => setSubLocationFilter(e.target.value)}
+                className="rounded-lg border border-blue-200 bg-blue-50/50 px-2.5 py-1.5 text-xs font-medium text-blue-800"
+              >
+                <option value="All">All Sub-Locations</option>
+                {(
+                  locations.find((l) => l.location_id === locationFilter)?.sub_locations || []
+                ).map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            )}
 
           <select
             value={planFilter}

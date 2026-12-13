@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Download,
   FileText,
@@ -8,11 +9,14 @@ import {
   MapPin,
   Users,
   AlertTriangle,
+  Receipt,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import StatusBadge from '../components/common/StatusBadge';
 import DataTable from '../components/common/DataTable';
+import MonthlyExpensesTab from '../components/reports/MonthlyExpensesTab';
 import { getLocationStats } from '../services/locationService';
+import { getBillPaidAmount, getBillRemainingBalance } from '../services/billingService';
 import {
   MONTH_NAMES,
   getBillingMonthKey,
@@ -26,6 +30,7 @@ import {
 
 const REPORT_TABS = [
   { id: 'monthly', label: 'Monthly Billing Report', icon: FileSpreadsheet },
+  { id: 'expenses', label: 'Monthly Expenses', icon: Receipt },
   { id: 'collections', label: 'Payment Collection Report', icon: Wallet },
   { id: 'outstanding', label: 'Outstanding Balance Report', icon: AlertCircle },
   { id: 'location', label: 'Location Customer Report', icon: MapPin },
@@ -34,13 +39,22 @@ const REPORT_TABS = [
 ];
 
 export default function Reports() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { customers, locations, plans, bills, issues, issueAffected, settings } = useApp();
   const sym = settings.currency_symbol;
 
-  const [reportTab, setReportTab] = useState('monthly');
+  const initialTab = searchParams.get('tab') || 'monthly';
+  const [reportTab, setReportTab] = useState(
+    REPORT_TABS.some((t) => t.id === initialTab) ? initialTab : 'monthly'
+  );
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(10); // Nov 2026
   const [selectedYear, setSelectedYear] = useState(2026);
   const [locationFilter, setLocationFilter] = useState('All');
+
+  const handleSelectTab = (tabId) => {
+    setReportTab(tabId);
+    setSearchParams(tabId === 'monthly' ? {} : { tab: tabId });
+  };
 
   const selectedMonthKey = getBillingMonthKey(selectedYear, selectedMonthIdx);
   const locMap = useMemo(() => new Map(locations.map((l) => [l.location_id, l])), [locations]);
@@ -71,9 +85,9 @@ export default function Reports() {
   // 1. Monthly Billing Summary + Yearly Breakdown
   const monthlySummary = useMemo(() => {
     const paid = monthScopedBills.filter((b) => b.payment_status === 'Paid');
-    const unpaid = monthScopedBills.filter((b) => b.payment_status === 'Unpaid');
-    const collected = paid.reduce((s, b) => s + Number(b.amount_due), 0);
-    const outstanding = unpaid.reduce((s, b) => s + Number(b.amount_due), 0);
+    const unpaid = monthScopedBills.filter((b) => b.payment_status !== 'Paid');
+    const collected = monthScopedBills.reduce((s, b) => s + getBillPaidAmount(b), 0);
+    const outstanding = monthScopedBills.reduce((s, b) => s + getBillRemainingBalance(b), 0);
     const totalAmount = collected + outstanding;
     return {
       totalBilled: monthScopedBills.length,
@@ -105,36 +119,38 @@ export default function Reports() {
       row.total += 1;
       if (bill.payment_status === 'Paid') {
         row.paidCount += 1;
-        row.collected += Number(bill.amount_due);
       } else {
         row.unpaidCount += 1;
-        row.outstanding += Number(bill.amount_due);
       }
+      row.collected += getBillPaidAmount(bill);
+      row.outstanding += getBillRemainingBalance(bill);
       map.set(bill.billing_month, row);
     }
     return Array.from(map.values()).sort((a, b) => b.billing_month.localeCompare(a.billing_month));
   }, [bills, selectedYear, locationFilter, custMap]);
 
-  // 2. Payment Collection Report (Paid bills in selected period)
+  // 2. Payment Collection Report (Paid & Partial bills in selected period)
   const collectionRows = useMemo(
     () =>
       monthScopedBills
-        .filter((b) => b.payment_status === 'Paid')
+        .filter((b) => getBillPaidAmount(b) > 0)
+        .map((b) => ({ ...b, collected_amount: getBillPaidAmount(b) }))
         .sort((a, b) => (b.date_paid || '').localeCompare(a.date_paid || '')),
     [monthScopedBills]
   );
 
-  // 3. Outstanding Balance Report (All Unpaid bills in selected year or month)
+  // 3. Outstanding Balance Report (All Unpaid & Partial bills in selected year)
   const outstandingRows = useMemo(() => {
     return bills
       .filter(
-        (b) => b.payment_status === 'Unpaid' && b.billing_month.startsWith(String(selectedYear))
+        (b) => b.payment_status !== 'Paid' && b.billing_month.startsWith(String(selectedYear))
       )
       .map((b) => {
         const c = custMap.get(b.customer_id);
         const loc = c ? locMap.get(c.location_id) : null;
         return {
           ...b,
+          remaining_balance: getBillRemainingBalance(b),
           customer_name: c?.full_name || 'Unknown',
           contact_number: c?.contact_number || '—',
           location_id: c?.location_id || '',
@@ -277,22 +293,26 @@ export default function Reports() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportCSV}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
-          >
-            <Download className="h-3.5 w-3.5 text-blue-700" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            Export PDF
-          </button>
+          {reportTab !== 'expenses' && (
+            <>
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+              >
+                <Download className="h-3.5 w-3.5 text-blue-700" />
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Export PDF
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -305,7 +325,7 @@ export default function Reports() {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setReportTab(t.id)}
+                onClick={() => handleSelectTab(t.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   reportTab === t.id
                     ? 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-700/20'
@@ -319,45 +339,47 @@ export default function Reports() {
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3 text-xs">
-          <span className="font-medium text-slate-500">Filters:</span>
-          {reportTab !== 'issue' && reportTab !== 'outstanding' && (
+        {reportTab !== 'expenses' && (
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3 text-xs">
+            <span className="font-medium text-slate-500">Filters:</span>
+            {reportTab !== 'issue' && reportTab !== 'outstanding' && (
+              <select
+                value={selectedMonthIdx}
+                onChange={(e) => setSelectedMonthIdx(Number(e.target.value))}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-800"
+              >
+                {MONTH_NAMES.map((m, idx) => (
+                  <option key={m} value={idx}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
-              value={selectedMonthIdx}
-              onChange={(e) => setSelectedMonthIdx(Number(e.target.value))}
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-800"
             >
-              {MONTH_NAMES.map((m, idx) => (
-                <option key={m} value={idx}>
-                  {m}
+              {[2025, 2026, 2027].map((y) => (
+                <option key={y} value={y}>
+                  {y}
                 </option>
               ))}
             </select>
-          )}
-          <select
-            value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-800"
-          >
-            {[2025, 2026, 2027].map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          <select
-            value={locationFilter}
-            onChange={(e) => setLocationFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700"
-          >
-            <option value="All">All Locations</option>
-            {locations.map((l) => (
-              <option key={l.location_id} value={l.location_id}>
-                {l.location_name}
-              </option>
-            ))}
-          </select>
-        </div>
+            <select
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value)}
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 font-medium text-slate-700"
+            >
+              <option value="All">All Locations</option>
+              {locations.map((l) => (
+                <option key={l.location_id} value={l.location_id}>
+                  {l.location_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* Printable Report Header */}
@@ -370,6 +392,19 @@ export default function Reports() {
           {locationFilter === 'All' ? 'All Locations' : locMap.get(locationFilter)?.location_name}
         </p>
       </div>
+
+      {/* Monthly Expenses & Profit/Loss Statement */}
+      {reportTab === 'expenses' && (
+        <MonthlyExpensesTab
+          selectedMonthIdx={selectedMonthIdx}
+          selectedYear={selectedYear}
+          onChangeMonthYear={(m, y) => {
+            setSelectedMonthIdx(m);
+            setSelectedYear(y);
+          }}
+          locationFilter={locationFilter}
+        />
+      )}
 
       {/* 1. Monthly Billing Report */}
       {reportTab === 'monthly' && (
@@ -483,7 +518,7 @@ export default function Reports() {
               </p>
               <p className="mt-0.5 tabular-nums text-2xl font-semibold text-emerald-700">
                 {formatCurrency(
-                  collectionRows.reduce((s, r) => s + Number(r.amount_due), 0),
+                  collectionRows.reduce((s, r) => s + r.collected_amount, 0),
                   sym
                 )}
               </p>
@@ -508,11 +543,11 @@ export default function Reports() {
               { key: 'location_name', label: 'Location' },
               { key: 'plan_name', label: 'Internet Plan' },
               {
-                key: 'amount_due',
+                key: 'collected_amount',
                 label: 'Amount Collected',
                 render: (r) => (
                   <span className="tabular-nums font-bold text-emerald-700">
-                    {formatCurrencyShort(r.amount_due, sym)}
+                    {formatCurrencyShort(r.collected_amount, sym)}
                   </span>
                 ),
               },
@@ -538,7 +573,7 @@ export default function Reports() {
               <p className="text-xs text-slate-500">Total Unpaid Receivables ({selectedYear})</p>
               <p className="mt-0.5 tabular-nums text-2xl font-semibold text-rose-600">
                 {formatCurrency(
-                  outstandingRows.reduce((s, r) => s + Number(r.amount_due), 0),
+                  outstandingRows.reduce((s, r) => s + r.remaining_balance, 0),
                   sym
                 )}
               </p>
@@ -570,11 +605,11 @@ export default function Reports() {
                 ),
               },
               {
-                key: 'amount_due',
-                label: 'Amount Due',
+                key: 'remaining_balance',
+                label: 'Balance Due',
                 render: (r) => (
                   <span className="tabular-nums font-bold text-slate-900">
-                    {formatCurrencyShort(r.amount_due, sym)}
+                    {formatCurrencyShort(r.remaining_balance, sym)}
                   </span>
                 ),
               },
@@ -590,7 +625,7 @@ export default function Reports() {
               {
                 key: 'status',
                 label: 'Status',
-                render: (r) => <StatusBadge status={r.overdue ? 'Overdue' : 'Unpaid'} size="xs" />,
+                render: (r) => <StatusBadge status={r.overdue ? 'Overdue' : r.payment_status} size="xs" />,
               },
             ]}
             data={outstandingRows}

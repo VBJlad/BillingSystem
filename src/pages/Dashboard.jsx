@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import StatusBadge from '../components/common/StatusBadge';
+import { getBillPaidAmount, getBillRemainingBalance } from '../services/billingService';
 import {
   MONTH_NAMES,
   getBillingMonthKey,
@@ -56,11 +57,11 @@ export default function Dashboard() {
     const activeCustomers = customers.filter((c) => c.account_status === 'Active').length;
     const monthBills = bills.filter((b) => b.billing_month === selectedMonthKey);
     const paidBills = monthBills.filter((b) => b.payment_status === 'Paid');
-    const unpaidBills = monthBills.filter((b) => b.payment_status === 'Unpaid');
+    const unpaidBills = monthBills.filter((b) => b.payment_status !== 'Paid');
     const overdueBills = unpaidBills.filter((b) => isBillOverdue(b));
 
-    const totalCollections = paidBills.reduce((s, b) => s + Number(b.amount_due), 0);
-    const outstandingBalance = unpaidBills.reduce((s, b) => s + Number(b.amount_due), 0);
+    const totalCollections = monthBills.reduce((s, b) => s + getBillPaidAmount(b), 0);
+    const outstandingBalance = monthBills.reduce((s, b) => s + getBillRemainingBalance(b), 0);
     const totalBilled = totalCollections + outstandingBalance;
 
     return {
@@ -84,12 +85,8 @@ export default function Dashboard() {
       const d = new Date(selectedYear, selectedMonthIdx - offset, 1);
       const key = getBillingMonthKey(d.getFullYear(), d.getMonth());
       const mBills = bills.filter((b) => b.billing_month === key);
-      const collected = mBills
-        .filter((b) => b.payment_status === 'Paid')
-        .reduce((s, b) => s + Number(b.amount_due), 0);
-      const unpaid = mBills
-        .filter((b) => b.payment_status === 'Unpaid')
-        .reduce((s, b) => s + Number(b.amount_due), 0);
+      const collected = mBills.reduce((s, b) => s + getBillPaidAmount(b), 0);
+      const unpaid = mBills.reduce((s, b) => s + getBillRemainingBalance(b), 0);
       series.push({
         key,
         label: MONTH_NAMES[d.getMonth()].slice(0, 3),

@@ -45,6 +45,7 @@ export default function LocationDetails() {
 
   const location = locations.find((l) => l.location_id === locationId);
   const [search, setSearch] = useState('');
+  const [subLocationFilter, setSubLocationFilter] = useState('All');
   const [paymentFilter, setPaymentFilter] = useState('All');
   const [connectionFilter, setConnectionFilter] = useState('All');
   const [sortBy, setSortBy] = useState('name_asc');
@@ -52,6 +53,7 @@ export default function LocationDetails() {
   const [selectedMonthIdx, setSelectedMonthIdx] = useState(10); // Nov 2026
   const [editOpen, setEditOpen] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [newSubName, setNewSubName] = useState('');
 
   const selectedMonthKey = getBillingMonthKey(selectedYear, selectedMonthIdx);
   const sym = settings.currency_symbol;
@@ -80,13 +82,17 @@ export default function LocationDetails() {
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = enrichedCustomers.filter((c) => {
+      if (subLocationFilter !== 'All' && (c.sub_location || '') !== subLocationFilter) {
+        return false;
+      }
       if (paymentFilter !== 'All' && c.paymentStatus !== paymentFilter) return false;
       if (connectionFilter !== 'All' && c.connection_status !== connectionFilter) return false;
       if (q) {
         const hit =
           c.full_name.toLowerCase().includes(q) ||
           c.customer_id.toLowerCase().includes(q) ||
-          c.contact_number.toLowerCase().includes(q);
+          c.contact_number.toLowerCase().includes(q) ||
+          (c.sub_location || '').toLowerCase().includes(q);
         if (!hit) return false;
       }
       return true;
@@ -101,7 +107,14 @@ export default function LocationDetails() {
     });
 
     return list;
-  }, [enrichedCustomers, search, paymentFilter, connectionFilter, sortBy]);
+  }, [
+    enrichedCustomers,
+    search,
+    subLocationFilter,
+    paymentFilter,
+    connectionFilter,
+    sortBy,
+  ]);
 
   const locationIssues = useMemo(
     () => issues.filter((i) => i.location_id === locationId),
@@ -143,7 +156,14 @@ export default function LocationDetails() {
       label: 'Customer Name',
       render: (c) => (
         <div>
-          <p className="font-semibold text-slate-900">{c.full_name}</p>
+          <div className="flex items-center gap-1.5">
+            <p className="font-semibold text-slate-900">{c.full_name}</p>
+            {c.sub_location && (
+              <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
+                {c.sub_location}
+              </span>
+            )}
+          </div>
           <p className="text-[11px] text-slate-400">{c.address}</p>
         </div>
       ),
@@ -261,7 +281,11 @@ export default function LocationDetails() {
             )}
           </button>
           <Link
-            to={`/customers/new?locationId=${location.location_id}`}
+            to={`/customers/new?locationId=${location.location_id}${
+              subLocationFilter !== 'All'
+                ? `&subLocation=${encodeURIComponent(subLocationFilter)}`
+                : ''
+            }`}
             className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-800"
           >
             <Plus className="h-3.5 w-3.5" />
@@ -321,6 +345,89 @@ export default function LocationDetails() {
           <p className="mt-0.5 text-[11px] text-slate-400">
             {locationIssues.length} historical record(s)
           </p>
+        </div>
+      </div>
+
+      {/* Sub-Locations Breakdown & Quick Filter */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Sub-Locations in {location.location_name}
+            </h3>
+            <p className="text-xs text-slate-500">
+              Filter subscribers by Purok / Zone or add a new sub-location.
+            </p>
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmed = newSubName.trim();
+              if (!trimmed) return;
+              const existing = location.sub_locations || [];
+              if (!existing.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
+                editLocation(location.location_id, {
+                  sub_locations: [...existing, trimmed],
+                });
+              }
+              setNewSubName('');
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={newSubName}
+              onChange={(e) => setNewSubName(e.target.value)}
+              placeholder="New sub-location (e.g. Purok 5)"
+              className="w-48 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add
+            </button>
+          </form>
+        </div>
+
+        <div className="mt-3.5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setSubLocationFilter('All')}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              subLocationFilter === 'All'
+                ? 'bg-blue-700 text-white shadow-xs'
+                : 'border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            All Sub-Locations ({allLocationCustomers.length})
+          </button>
+          {(location.sub_locations || []).map((sub) => {
+            const count = allLocationCustomers.filter(
+              (c) => (c.sub_location || '') === sub
+            ).length;
+            const active = subLocationFilter === sub;
+            return (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => setSubLocationFilter(active ? 'All' : sub)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-blue-700 text-white shadow-xs'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/50'
+                }`}
+              >
+                {sub} ({count})
+              </button>
+            );
+          })}
+          {(!location.sub_locations || location.sub_locations.length === 0) && (
+            <span className="py-1 text-xs text-slate-400">
+              No sub-locations added yet. Use the input above to add Puroks or Zones.
+            </span>
+          )}
         </div>
       </div>
 

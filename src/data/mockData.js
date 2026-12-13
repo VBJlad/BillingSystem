@@ -22,6 +22,7 @@ export const INITIAL_LOCATIONS = [
     location_name: 'Kaybagal South',
     description: 'Primary residential and commercial fiber distribution along Aguinaldo Highway and Mahogany corridor.',
     address: 'Purok 1–4, Brgy. Kaybagal South, Tagaytay City',
+    sub_locations: ['Purok 1', 'Purok 2', 'Purok 3', 'Purok 4'],
     remarks: 'Served by OLT Port 01 & 02; NAP Boxes KS-01 through KS-06.',
     status: 'Active',
     created_at: '2025-02-01T09:00:00Z',
@@ -32,6 +33,7 @@ export const INITIAL_LOCATIONS = [
     location_name: 'Mendez Crossing',
     description: 'High-density commercial shops, apartments, and residential clusters near Mendez Crossing junction.',
     address: 'Mendez Crossing East & West, Tagaytay City',
+    sub_locations: ['Crossing East', 'Crossing West', 'Mabini St.'],
     remarks: 'Dual-feed distribution cabinet with 8-hour UPS backup.',
     status: 'Active',
     created_at: '2025-02-15T09:00:00Z',
@@ -42,6 +44,7 @@ export const INITIAL_LOCATIONS = [
     location_name: 'Sungay',
     description: 'Subdivision and ridge-side FTTH coverage across Sungay East and Sungay West residential roads.',
     address: 'Sungay East & West, Tagaytay City',
+    sub_locations: ['Sungay East', 'Sungay West', 'Ridgeview Villas'],
     remarks: 'Upgraded 1:8 splitters deployed in Q3 2026.',
     status: 'Active',
     created_at: '2025-04-10T11:20:00Z',
@@ -52,6 +55,7 @@ export const INITIAL_LOCATIONS = [
     location_name: 'Tolentino East',
     description: 'Expanding residential neighborhood along Isaac Tolentino Avenue and inner barangay streets.',
     address: 'Brgy. Tolentino East, Tagaytay City',
+    sub_locations: ['Narra Rd.', 'Molave St.', 'Acacia Lane', 'Tolentino Ave.'],
     remarks: 'NAP Box TE-04 scheduled for weatherproofing check.',
     status: 'Active',
     created_at: '2025-06-18T13:00:00Z',
@@ -111,6 +115,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1001',
     location_id: 'LOC-101',
+    sub_location: 'Purok 1',
     plan_id: 'PLN-101',
     monthly_rate: 999,
     full_name: 'Maria Clara Santos',
@@ -127,6 +132,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1002',
     location_id: 'LOC-101',
+    sub_location: 'Purok 2',
     plan_id: 'PLN-102',
     monthly_rate: 1499,
     full_name: 'Juan Carlos Dela Cruz',
@@ -143,6 +149,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1003',
     location_id: 'LOC-101',
+    sub_location: 'Purok 2',
     plan_id: 'PLN-101',
     monthly_rate: 999,
     full_name: 'Liza Mae Villanueva',
@@ -159,6 +166,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1004',
     location_id: 'LOC-101',
+    sub_location: 'Purok 1',
     plan_id: 'PLN-104',
     monthly_rate: 2799,
     full_name: 'Roberto Mendoza',
@@ -175,6 +183,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1005',
     location_id: 'LOC-101',
+    sub_location: 'Purok 3',
     plan_id: 'PLN-102',
     monthly_rate: 1499,
     full_name: 'Clarissa Joy Pangilinan',
@@ -191,6 +200,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1006',
     location_id: 'LOC-102',
+    sub_location: 'Crossing East',
     plan_id: 'PLN-102',
     monthly_rate: 1499,
     full_name: 'Angela Patricia Reyes',
@@ -207,6 +217,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1007',
     location_id: 'LOC-102',
+    sub_location: 'Crossing West',
     plan_id: 'PLN-103',
     monthly_rate: 1999,
     full_name: 'Mark Anthony Bautista',
@@ -223,6 +234,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1008',
     location_id: 'LOC-102',
+    sub_location: 'Crossing East',
     plan_id: 'PLN-101',
     monthly_rate: 999,
     full_name: 'Christine Joy Garcia',
@@ -239,6 +251,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1009',
     location_id: 'LOC-102',
+    sub_location: 'Crossing West',
     plan_id: 'PLN-101',
     monthly_rate: 999,
     full_name: 'Raymond Alcantara',
@@ -255,6 +268,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1010',
     location_id: 'LOC-103',
+    sub_location: 'Ridgeview Villas',
     plan_id: 'PLN-103',
     monthly_rate: 1999,
     full_name: 'Dr. Emmanuel Aquino',
@@ -271,6 +285,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1011',
     location_id: 'LOC-103',
+    sub_location: 'Sungay East',
     plan_id: 'PLN-102',
     monthly_rate: 1499,
     full_name: 'Camille Anne Torres',
@@ -287,6 +302,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1012',
     location_id: 'LOC-103',
+    sub_location: 'Sungay West',
     plan_id: 'PLN-102',
     monthly_rate: 1499,
     full_name: 'Paolo Miguel Navarro',
@@ -303,6 +319,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1013',
     location_id: 'LOC-103',
+    sub_location: 'Sungay East',
     plan_id: 'PLN-104',
     monthly_rate: 2799,
     full_name: 'Hannah Beatriz Mercado',
@@ -319,6 +336,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1014',
     location_id: 'LOC-104',
+    sub_location: 'Narra Rd.',
     plan_id: 'PLN-101',
     monthly_rate: 999,
     full_name: 'Teresita Flores',
@@ -335,6 +353,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1015',
     location_id: 'LOC-104',
+    sub_location: 'Molave St.',
     plan_id: 'PLN-102',
     monthly_rate: 1499,
     full_name: 'Jerome Kenneth Ramos',
@@ -351,6 +370,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1016',
     location_id: 'LOC-104',
+    sub_location: 'Tolentino Ave.',
     plan_id: 'PLN-103',
     monthly_rate: 1999,
     full_name: 'Vincent Paul Ocampo',
@@ -367,6 +387,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1017',
     location_id: 'LOC-104',
+    sub_location: 'Acacia Lane',
     plan_id: 'PLN-101',
     monthly_rate: 999,
     full_name: 'Danilo Soriano',
@@ -383,6 +404,7 @@ export const INITIAL_CUSTOMERS = [
   {
     customer_id: 'CUST-1018',
     location_id: 'LOC-102',
+    sub_location: 'Mabini St.',
     plan_id: 'PLN-105',
     monthly_rate: 799,
     full_name: 'Evelyn Castro',
@@ -472,22 +494,22 @@ export const INITIAL_BILLS = [
   { bill_id: 'BILL-202610-1015', customer_id: 'CUST-1015', billing_month: '2026-10-01', amount_due: 1499, due_date: '2026-10-28', payment_status: 'Paid', date_paid: '2026-10-28', created_at: '2026-10-01T06:00:00Z', updated_at: '2026-10-28T11:25:00Z' },
 
   // ================= NOVEMBER 2026 =================
-  { bill_id: 'BILL-202611-1001', customer_id: 'CUST-1001', billing_month: '2026-11-01', amount_due: 999, due_date: '2026-11-15', payment_status: 'Paid', date_paid: '2026-11-14', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-14T11:00:00Z' },
-  { bill_id: 'BILL-202611-1002', customer_id: 'CUST-1002', billing_month: '2026-11-01', amount_due: 1499, due_date: '2026-11-10', payment_status: 'Paid', date_paid: '2026-11-09', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-09T10:25:00Z' },
-  { bill_id: 'BILL-202611-1003', customer_id: 'CUST-1003', billing_month: '2026-11-01', amount_due: 999, due_date: '2026-11-15', payment_status: 'Unpaid', date_paid: null, created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
-  { bill_id: 'BILL-202611-1004', customer_id: 'CUST-1004', billing_month: '2026-11-01', amount_due: 2799, due_date: '2026-11-28', payment_status: 'Unpaid', date_paid: null, created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
-  { bill_id: 'BILL-202611-1005', customer_id: 'CUST-1005', billing_month: '2026-11-01', amount_due: 1499, due_date: '2026-11-20', payment_status: 'Paid', date_paid: '2026-11-19', created_at: '2026-11-04T10:15:00Z', updated_at: '2026-11-19T14:00:00Z' },
-  { bill_id: 'BILL-202611-1006', customer_id: 'CUST-1006', billing_month: '2026-11-01', amount_due: 1499, due_date: '2026-11-15', payment_status: 'Paid', date_paid: '2026-11-12', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-12T16:30:00Z' },
-  { bill_id: 'BILL-202611-1007', customer_id: 'CUST-1007', billing_month: '2026-11-01', amount_due: 1999, due_date: '2026-11-20', payment_status: 'Paid', date_paid: '2026-11-19', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-19T10:40:00Z' },
-  { bill_id: 'BILL-202611-1008', customer_id: 'CUST-1008', billing_month: '2026-11-01', amount_due: 999, due_date: '2026-11-10', payment_status: 'Unpaid', date_paid: null, created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
-  { bill_id: 'BILL-202611-1009', customer_id: 'CUST-1009', billing_month: '2026-11-01', amount_due: 999, due_date: '2026-11-18', payment_status: 'Paid', date_paid: '2026-11-17', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-17T09:40:00Z' },
-  { bill_id: 'BILL-202611-1010', customer_id: 'CUST-1010', billing_month: '2026-11-01', amount_due: 1999, due_date: '2026-11-15', payment_status: 'Paid', date_paid: '2026-11-15', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-15T09:00:00Z' },
-  { bill_id: 'BILL-202611-1011', customer_id: 'CUST-1011', billing_month: '2026-11-01', amount_due: 1499, due_date: '2026-11-28', payment_status: 'Unpaid', date_paid: null, created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
-  { bill_id: 'BILL-202611-1012', customer_id: 'CUST-1012', billing_month: '2026-11-01', amount_due: 1499, due_date: '2026-11-15', payment_status: 'Paid', date_paid: '2026-11-13', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-13T15:05:00Z' },
-  { bill_id: 'BILL-202611-1013', customer_id: 'CUST-1013', billing_month: '2026-11-01', amount_due: 2799, due_date: '2026-11-25', payment_status: 'Paid', date_paid: '2026-11-23', created_at: '2026-11-10T11:30:00Z', updated_at: '2026-11-23T16:15:00Z' },
-  { bill_id: 'BILL-202611-1014', customer_id: 'CUST-1014', billing_month: '2026-11-01', amount_due: 999, due_date: '2026-11-20', payment_status: 'Unpaid', date_paid: null, created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
-  { bill_id: 'BILL-202611-1015', customer_id: 'CUST-1015', billing_month: '2026-11-01', amount_due: 1499, due_date: '2026-11-28', payment_status: 'Unpaid', date_paid: null, created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
-  { bill_id: 'BILL-202611-1016', customer_id: 'CUST-1016', billing_month: '2026-11-01', amount_due: 1999, due_date: '2026-11-25', payment_status: 'Paid', date_paid: '2026-11-24', created_at: '2026-11-16T09:10:00Z', updated_at: '2026-11-24T10:00:00Z' },
+  { bill_id: 'BILL-202611-1001', customer_id: 'CUST-1001', billing_month: '2026-11-01', amount_due: 999, amount_paid: 999, due_date: '2026-11-15', payment_status: 'Paid', payment_method: 'Cash', date_paid: '2026-11-14', remarks: 'Paid cash at office — OR #4481', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-14T11:00:00Z' },
+  { bill_id: 'BILL-202611-1002', customer_id: 'CUST-1002', billing_month: '2026-11-01', amount_due: 1499, amount_paid: 1499, due_date: '2026-11-10', payment_status: 'Paid', payment_method: 'Cash', date_paid: '2026-11-09', remarks: 'Paid cash at office', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-09T10:25:00Z' },
+  { bill_id: 'BILL-202611-1003', customer_id: 'CUST-1003', billing_month: '2026-11-01', amount_due: 999, amount_paid: 0, due_date: '2026-11-15', payment_status: 'Unpaid', payment_method: null, date_paid: null, remarks: 'Will settle via GCash this weekend', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
+  { bill_id: 'BILL-202611-1004', customer_id: 'CUST-1004', billing_month: '2026-11-01', amount_due: 2799, amount_paid: 0, due_date: '2026-11-28', payment_status: 'Unpaid', payment_method: null, date_paid: null, remarks: '', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
+  { bill_id: 'BILL-202611-1005', customer_id: 'CUST-1005', billing_month: '2026-11-01', amount_due: 1499, amount_paid: 1499, due_date: '2026-11-20', payment_status: 'Paid', payment_method: 'Online Payment', date_paid: '2026-11-19', remarks: 'Settled via GCash', created_at: '2026-11-04T10:15:00Z', updated_at: '2026-11-19T14:00:00Z' },
+  { bill_id: 'BILL-202611-1006', customer_id: 'CUST-1006', billing_month: '2026-11-01', amount_due: 1499, amount_paid: 1499, due_date: '2026-11-15', payment_status: 'Paid', payment_method: 'Online Payment', date_paid: '2026-11-12', remarks: 'Bank transfer verified', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-12T16:30:00Z' },
+  { bill_id: 'BILL-202611-1007', customer_id: 'CUST-1007', billing_month: '2026-11-01', amount_due: 1999, amount_paid: 1999, due_date: '2026-11-20', payment_status: 'Paid', payment_method: 'Cash', date_paid: '2026-11-19', remarks: 'Paid cash at office — OR #4495', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-19T10:40:00Z' },
+  { bill_id: 'BILL-202611-1008', customer_id: 'CUST-1008', billing_month: '2026-11-01', amount_due: 999, amount_paid: 0, due_date: '2026-11-10', payment_status: 'Unpaid', payment_method: null, date_paid: null, remarks: 'Carries unpaid October balance', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
+  { bill_id: 'BILL-202611-1009', customer_id: 'CUST-1009', billing_month: '2026-11-01', amount_due: 999, amount_paid: 999, due_date: '2026-11-18', payment_status: 'Paid', payment_method: 'Cash', date_paid: '2026-11-17', remarks: 'Paid cash — OR #4490', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-17T09:40:00Z' },
+  { bill_id: 'BILL-202611-1010', customer_id: 'CUST-1010', billing_month: '2026-11-01', amount_due: 1999, amount_paid: 1999, due_date: '2026-11-15', payment_status: 'Paid', payment_method: 'Online Payment', date_paid: '2026-11-15', remarks: 'Paid via BPI transfer', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-15T09:00:00Z' },
+  { bill_id: 'BILL-202611-1011', customer_id: 'CUST-1011', billing_month: '2026-11-01', amount_due: 1499, amount_paid: 1000, due_date: '2026-11-28', payment_status: 'Partial', payment_method: 'Cash', date_paid: '2026-11-22', remarks: 'Staggered payment: ₱1,000 cash paid; ₱499 balance remaining', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-22T14:15:00Z' },
+  { bill_id: 'BILL-202611-1012', customer_id: 'CUST-1012', billing_month: '2026-11-01', amount_due: 1499, amount_paid: 1499, due_date: '2026-11-15', payment_status: 'Paid', payment_method: 'Cash', date_paid: '2026-11-13', remarks: 'Paid cash to collector', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-13T15:05:00Z' },
+  { bill_id: 'BILL-202611-1013', customer_id: 'CUST-1013', billing_month: '2026-11-01', amount_due: 2799, amount_paid: 2799, due_date: '2026-11-25', payment_status: 'Paid', payment_method: 'Online Payment', date_paid: '2026-11-23', remarks: 'Paid via BDO transfer', created_at: '2026-11-10T11:30:00Z', updated_at: '2026-11-23T16:15:00Z' },
+  { bill_id: 'BILL-202611-1014', customer_id: 'CUST-1014', billing_month: '2026-11-01', amount_due: 999, amount_paid: 0, due_date: '2026-11-20', payment_status: 'Unpaid', payment_method: null, date_paid: null, remarks: '', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
+  { bill_id: 'BILL-202611-1015', customer_id: 'CUST-1015', billing_month: '2026-11-01', amount_due: 1499, amount_paid: 0, due_date: '2026-11-28', payment_status: 'Unpaid', payment_method: null, date_paid: null, remarks: '', created_at: '2026-11-01T06:00:00Z', updated_at: '2026-11-01T06:00:00Z' },
+  { bill_id: 'BILL-202611-1016', customer_id: 'CUST-1016', billing_month: '2026-11-01', amount_due: 1999, amount_paid: 1999, due_date: '2026-11-25', payment_status: 'Paid', payment_method: 'Cash', date_paid: '2026-11-24', remarks: 'Paid cash upon installation', created_at: '2026-11-16T09:10:00Z', updated_at: '2026-11-24T10:00:00Z' },
 ];
 
 export const INITIAL_PAYMENT_LOGS = [
@@ -596,8 +618,21 @@ export const INITIAL_PAYMENT_LOGS = [
     admin_id: 'ADM-001',
     previous_status: 'Unpaid',
     new_status: 'Paid',
+    amount_paid: 1999,
+    payment_method: 'Cash',
     changed_at: '2026-11-24T10:00:00Z',
     remarks: 'Paid cash upon installation verification.',
+  },
+  {
+    log_id: 'LOG-013',
+    bill_id: 'BILL-202611-1011',
+    admin_id: 'ADM-001',
+    previous_status: 'Unpaid',
+    new_status: 'Partial',
+    amount_paid: 1000,
+    payment_method: 'Cash',
+    changed_at: '2026-11-22T14:15:00Z',
+    remarks: 'Staggered payment: ₱1,000 cash paid; ₱499 balance remaining.',
   },
 ];
 
@@ -656,4 +691,57 @@ export const INITIAL_ISSUE_AFFECTED = [
   { id: 'IAC-005', issue_id: 'ISS-2026-003', customer_id: 'CUST-1012', added_at: '2026-11-05T01:00:00Z' },
   { id: 'IAC-006', issue_id: 'ISS-2026-004', customer_id: 'CUST-1006', added_at: '2026-10-21T14:25:00Z' },
   { id: 'IAC-007', issue_id: 'ISS-2026-004', customer_id: 'CUST-1007', added_at: '2026-10-21T14:25:00Z' },
+];
+
+export const INITIAL_EXPENSES = [
+  {
+    expense_id: 'EXP-2026-001',
+    title: 'Upstream Dedicated Fiber Lease (1 Gbps)',
+    category: 'Upstream Bandwidth',
+    amount: 4500,
+    expense_date: '2026-11-05',
+    location_id: '',
+    remarks: 'Monthly wholesale IP transit bill.',
+    created_at: '2026-11-05T09:00:00Z',
+  },
+  {
+    expense_id: 'EXP-2026-002',
+    title: 'NAP Box KS-03 Drop Cable & Splicing Sleeves',
+    category: 'Equipment & Materials',
+    amount: 1250,
+    expense_date: '2026-11-24',
+    location_id: 'LOC-101',
+    remarks: '200m FTTH drop wire + 10pcs SC/APC connectors.',
+    created_at: '2026-11-24T10:30:00Z',
+  },
+  {
+    expense_id: 'EXP-2026-003',
+    title: 'OLT Cabinet & Office Electricity',
+    category: 'Utilities & Power',
+    amount: 1680,
+    expense_date: '2026-11-18',
+    location_id: '',
+    remarks: 'November Meralco / coop power bill.',
+    created_at: '2026-11-18T14:00:00Z',
+  },
+  {
+    expense_id: 'EXP-2026-004',
+    title: 'Upstream Dedicated Fiber Lease (1 Gbps)',
+    category: 'Upstream Bandwidth',
+    amount: 4500,
+    expense_date: '2026-10-05',
+    location_id: '',
+    remarks: 'October wholesale IP transit bill.',
+    created_at: '2026-10-05T09:00:00Z',
+  },
+  {
+    expense_id: 'EXP-2026-005',
+    title: 'Replacement UPS Battery Bank (Crossing Cabinet)',
+    category: 'Equipment & Materials',
+    amount: 2400,
+    expense_date: '2026-10-21',
+    location_id: 'LOC-102',
+    remarks: 'Replaced aging 12V batteries after outage.',
+    created_at: '2026-10-21T16:00:00Z',
+  },
 ];
